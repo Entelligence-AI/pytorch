@@ -187,10 +187,11 @@ class TimerServer(abc.ABC):
                 logger.exception("Error running watchdog")
 
     def _run_watchdog(self):
+        from datetime import datetime
         batch_size = max(1, self._request_queue.size())
         timer_requests = self._request_queue.get(batch_size, self._max_interval)
         self.register_timers(timer_requests)
-        now = time.time()
+        now = datetime.now().timestamp()
         reaped_worker_ids = set()
         for worker_id, expired_timers in self.get_expired_timers(now).items():
             logger.info(
