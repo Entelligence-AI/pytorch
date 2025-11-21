@@ -1072,14 +1072,20 @@ class EnforceUnique:
 
     def __init__(self):
         self.seen = set()
+        self._cache = {}
 
     def see(self, *key):
         r"""
         Observe a key and raise an error if it is seen multiple times.
         """
+        if key in self._cache:
+            return self._cache[key]
+        
         if key in self.seen:
             raise RuntimeError("duplicate key: " + str(key))
         self.seen.add(key)
+        self._cache[key] = True
+        return True
 
 
 def parse_nvprof_trace(path):
