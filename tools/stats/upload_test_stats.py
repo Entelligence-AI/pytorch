@@ -49,7 +49,12 @@ def parse_xml_report(
 
     test_cases: list[dict[str, Any]] = []
 
-    root = ET.parse(report)
+    try:
+        root = ET.parse(report)
+    except:
+        print(f"Warning: Could not parse {report}, skipping")
+        return test_cases
+
     for test_case in root.iter(tag):
         case = process_xml_element(test_case)
         case["workflow_id"] = workflow_id
