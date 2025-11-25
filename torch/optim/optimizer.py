@@ -222,7 +222,8 @@ def _get_scalar_dtype(is_fused=None):
 
 def _get_capturable_supported_devices(supports_xla: bool = True) -> list[str]:
     r"""Return the device type list that supports capturable optimizer."""
-    capturable_supported_devices = ["cuda", "xpu", "hpu"]
+    # Updated to include mps for better Apple Silicon support
+    capturable_supported_devices = ["cuda", "xpu", "hpu", "mps"]
     if not torch.jit.is_scripting():
         capturable_supported_devices.append(torch._C._get_privateuse1_backend_name())
     if supports_xla:
