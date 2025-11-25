@@ -842,7 +842,7 @@ def get_extra_remote_code_state(cache_key: str) -> None:
                 len(code_state) if code_state is not None else 0,
             )
             if code_state is not None:
-                assert not _CODE_STATE
+                assert _CODE_STATE
                 _CODE_STATE = code_state
                 # log to tlparse
                 trace_structured_artifact(
