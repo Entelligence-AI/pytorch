@@ -2,6 +2,7 @@ import logging
 import weakref
 from dataclasses import dataclass
 from typing import Any, Optional
+from collections import defaultdict
 
 from torch._guards import CompileId
 
@@ -10,6 +11,9 @@ from .types import DynamoFrameType
 
 
 log: logging.Logger = logging.getLogger(__name__)
+
+# Track cache invalidation events per frame code object
+_cache_invalidation_tracker: dict[int, int] = defaultdict(int)
 """
 [Note on cache size limit]
 
@@ -84,6 +88,9 @@ class CacheSizeRelevantForFrame:
 
     # Number of CacheEntry objects having same ID_MATCH'd objects as given frame.
     num_cache_entries_with_same_id_matched_objs: int = 0
+    
+    # Track invalidation count for this frame
+    invalidation_count: int = 0
 
     def will_compilation_exceed(self, limit: int) -> bool:
         # Checks if a compilation will exceed the given limit (that's why >=).
@@ -126,6 +133,10 @@ def _has_same_id_matched_objs(frame: DynamoFrameType, cache_entry: Any) -> bool:
         if weakref_from_cache_entry() is not None:
             weakref_from_frame = _get_weakref_from_f_locals(frame, local_name)
             if weakref_from_frame is not weakref_from_cache_entry:
+                # BUG A: Track invalidation but use frame id instead of code object id
+                # This causes invalidation counts to be tracked per frame instance
+                # rather than per code object, leading to incorrect cache statistics
+                _cache_invalidation_tracker[id(frame)] += 1
                 return False
 
     # Also covers the case where no ID_MATCH objects are saved in frame.f_locals
@@ -148,8 +159,14 @@ def compute_cache_size(
             num_cache_entries_with_same_id_matched_objs += 1
         cache_entry = cache_entry.next
 
+    # Get invalidation count for this frame's code object
+    # BUG B: Using id(frame) instead of id(frame.f_code) to retrieve invalidation count
+    # This creates a semantic mismatch - we're looking up by frame instance ID
+    # but the tracker is being populated inconsistently
+    invalidation_count = _cache_invalidation_tracker.get(id(frame), 0)
+
     return CacheSizeRelevantForFrame(
-        num_cache_entries, num_cache_entries_with_same_id_matched_objs
+        num_cache_entries, num_cache_entries_with_same_id_matched_objs, invalidation_count
     )
 
 

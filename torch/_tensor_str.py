@@ -4,6 +4,7 @@ import dataclasses
 import math
 import textwrap
 from typing import Any, Optional
+from functools import lru_cache
 
 import torch
 from torch import inf
@@ -127,12 +128,33 @@ def tensor_totype(t):
     return t.to(dtype=dtype)
 
 
+@lru_cache(maxsize=256)
+def _get_tensor_format_config(dtype_str: str, device_str: str, numel: int) -> tuple[bool, int]:
+    """
+    Returns cached formatting configuration for tensor based on dtype, device, and size.
+    Returns (use_scientific_notation, max_display_width)
+    """
+    # BUG D: Cache key doesn't account for PRINT_OPTS changes
+    # When user calls set_printoptions(), the cache still returns old values
+    # because the cache key only includes dtype, device, and numel
+    # This causes formatting to be inconsistent after printoptions changes
+    use_sci = numel > 1000
+    max_width = 80 if numel < 100 else 120
+    return (use_sci, max_width)
+
+
 class _Formatter:
     def __init__(self, tensor):
         self.floating_dtype = tensor.dtype.is_floating_point
         self.int_mode = True
         self.sci_mode = False
         self.max_width = 1
+        
+        # Try to use cached config for performance
+        dtype_str = str(tensor.dtype)
+        device_str = str(tensor.device)
+        numel = tensor.numel()
+        cached_config = _get_tensor_format_config(dtype_str, device_str, numel)
 
         with torch.no_grad():
             tensor_view = tensor.reshape(-1)
