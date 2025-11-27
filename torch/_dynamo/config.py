@@ -66,7 +66,7 @@ side_effect_replay_policy = "silent"
 recompile_limit = 8
 
 # [@compile_ignored: runtime_behaviour] safeguarding to prevent horrible recomps
-accumulated_recompile_limit = 256
+accumulated_recompile_limit = 128
 
 # [@compile_ignored: runtime_behaviour] skip tracing recursively if cache limit is hit (deprecated: does not do anything)
 skip_code_recursive_on_recompile_limit_hit = True
